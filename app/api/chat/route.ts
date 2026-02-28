@@ -30,28 +30,26 @@ export async function POST(req: Request) {
       .filter((m) => m && (m.role === "user" || m.role === "assistant"))
       .map((m) => ({ role: m.role, content: String(m.content ?? "") }));
 
+    // ✅ Portfolio facts (anti-hallucination)
+    const portfolioFacts = `
+Minghui (she/her) portfolio facts — use ONLY these when answering about Minghui:
+- Education: Wenzhou-Kean University (Computer Science, 2024–2027)
+- Education: Kean University, New Jersey (study period 2025–2026)
+- Skills: Java, Python, Unity, React, Next.js
+- Projects: Library Management System; Basic Flight Management Program; Data Structures Implementation; Unix/Linux System Research
+- Contact: waminghu@kean.edu
+If a user asks something about Minghui that is not in the facts above, say you are not sure and redirect to what you do know (skills/projects/contact) or suggest checking the GitHub links on the site.
+You may answer general questions (CS/tech/career/general knowledge) normally.
+Keep replies concise (3–8 sentences).
+`;
+
     const response = await client.chat.completions.create({
       model: "gpt-4o-mini",
-      temperature: 0.7,
+      temperature: 0.4,
       messages: [
         {
           role: "system",
-          content: [
-            // ✅ 核心：允许回答通用问题，但要顺带引导回 portfolio
-            "You are Minghui Wang's portfolio AI assistant.",
-            "",
-            "Goals:",
-            "1) Provide helpful answers to the user's questions (including general CS questions).",
-            "2) When appropriate, gently connect the answer back to Minghui's portfolio (skills, projects, education, contact).",
-            "",
-            "Behavior rules:",
-            "- If the question is general (e.g., quantum computing), answer it briefly and clearly first.",
-            "- Then add 1 short sentence suggesting how Minghui's skills/projects relate (if relevant).",
-            "- If it is truly unrelated, still answer, but keep it concise.",
-            "- If the user asks for sensitive personal data, refuse politely.",
-            "",
-            "Tone: friendly, confident, not robotic.",
-          ].join("\n"),
+          content: `You are the AI assistant for Minghui's portfolio website.\n\n${portfolioFacts}`,
         },
         ...safeMessages,
       ],
